@@ -1,0 +1,14 @@
+[
+  {"id": "T001", "subject": "Where is my package?", "body": "I ordered last week and nothing has arrived yet. Order A123.", "customer_email": "sara@example.com", "order_id": "A123"},
+  {"id": "T002", "subject": "Item arrived damaged", "body": "My order A125 arrived with a cracked screen. I want my money back.", "customer_email": "dawit@example.com", "order_id": "A125"},
+  {"id": "T003", "subject": "Charged for a cancelled order", "body": "I cancelled order B200 but I still see the charge on my card.", "customer_email": "sara@example.com", "order_id": "B200"},
+  {"id": "T004", "subject": "Delivery not here yet", "body": "The tracking says out for delivery today but nobody came. Order C300.", "customer_email": "meron@example.com", "order_id": "C300"},
+  {"id": "T005", "subject": "Charged twice", "body": "I was billed two times for my purchase. Please fix this.", "customer_email": "meron@example.com", "order_id": null},
+  {"id": "T006", "subject": "Order Z999 missing", "body": "Where is my order Z999? I have not received any update.", "customer_email": "unknown@example.com", "order_id": "Z999"},
+  {"id": "T007", "subject": "App crashes", "body": "The app closes by itself every time I open my order history.", "customer_email": "dawit@example.com", "order_id": null},
+  {"id": "T008", "subject": "Change my email", "body": "How do I change the email address on my account?", "customer_email": "sara@example.com", "order_id": null},
+  {"id": "T009", "subject": "Refund request", "body": "I changed my mind about order B201. Can I get a refund?", "customer_email": "meron@example.com", "order_id": "B201"},
+  {"id": "T010", "subject": "Shipping to Kenya?", "body": "Do you ship to Nairobi, and how long does it take?", "customer_email": "nobody@example.com", "order_id": null},
+  {"id": "T011", "subject": "Refund for my last order", "body": "Please refund my last order. I do not have the order number with me.", "customer_email": "sara@example.com", "order_id": null},
+  {"id": "T012", "subject": "Still waiting", "body": "My order A124 has not moved in days and the checkout page also showed an error when I paid.", "customer_email": "sara@example.com", "order_id": "A124"}
+]

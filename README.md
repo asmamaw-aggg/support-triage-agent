@@ -42,3 +42,37 @@ ROUND 3: lookup_order_status({'order_id': 'B200'})
 ```
 
 The loop stops when the model answers in text, or after 5 rounds as a safety limit.
+
+
+## Triage agent
+
+`agent.py` reads a support ticket, calls tools to gather context, and returns a category and a short drafted reply.
+
+### Tools
+
+| Tool | Purpose |
+|------|---------|
+| `classify_ticket_category` | Keyword-based hint: billing, shipping, bug, or other |
+| `lookup_order_status` | Current status, carrier, and ETA of an order |
+| `check_refund_eligibility` | Whether an order can be refunded, based on status and a 14-day window |
+| `lookup_customer` | Customer name and order IDs by email |
+
+### How the loop works
+
+The agent calls the model, runs any tools it requests, sends the results back, and repeats until the model answers in text. Every tool call and result is logged. The loop is capped at 5 rounds; if the cap is hit, a warning is logged and the ticket is returned as `unresolved`.
+
+The system prompt in `agent_config.py` defines the agent's job and its boundaries: it states only facts from the ticket or tool results, never promises actions it cannot take, and hands unknown questions to a teammate.
+
+### Run it
+
+```bash
+python agent.py T002        # one ticket
+python run_all.py           # all tickets in tickets.json
+python test_cap.py          # verify the safety cap
+```
+
+### Prompt fixes found by reviewing outputs
+
+- Replies invented shipping times, menu steps, and refund promises, so the prompt now forbids invented facts and promised actions.
+- A "charged twice" ticket with no order ID triggered refund checks on unrelated orders, so the prompt now says to ask for the order ID instead.
+- The keyword classifier missed "missing order" tickets, so the prompt now lets the model override its hint.

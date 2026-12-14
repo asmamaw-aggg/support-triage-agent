@@ -1,0 +1,106 @@
+import json
+import logging
+import os
+import sys
+
+from dotenv import load_dotenv
+from groq import Groq
+
+from agent_config import FUNCTIONS, SYSTEM_PROMPT, TOOLS
+
+load_dotenv()
+logging.basicConfig(level=logging.INFO, format="%(levelname)s: %(message)s")
+log = logging.getLogger("triage")
+logging.getLogger("httpx").setLevel(logging.WARNING)
+
+client = Groq(api_key=os.environ["GROQ_API_KEY"])
+MODEL = "openai/gpt-oss-120b"
+MAX_ROUNDS = 5
+
+
+def ticket_to_text(ticket: dict) -> str:
+    return (
+        f"Subject: {ticket['subject']}\n"
+        f"Body: {ticket['body']}\n"
+        f"Customer email: {ticket['customer_email']}\n"
+        f"Order ID: {ticket['order_id'] or 'none'}"
+    )
+
+
+def parse_final(content: str | None) -> tuple[str, str]:
+    text = (content or "").strip()
+    if "REPLY:" not in text:
+        return "unparsed", text
+    head, reply = text.split("REPLY:", 1)
+    category = "unparsed"
+    if "CATEGORY:" in head:
+        category = head.split("CATEGORY:", 1)[1].strip().lower()
+    return category, reply.strip()
+
+
+def run_tool(name: str, args: dict) -> dict:
+    function = FUNCTIONS.get(name)
+    if function is None:
+        return {"error": f"Unknown tool: {name}"}
+    try:
+        return function(**args)
+    except TypeError as exc:
+        return {"error": f"Bad arguments for {name}: {exc}"}
+
+
+def run_agent(ticket: dict, max_rounds: int = MAX_ROUNDS) -> dict:
+    messages = [
+        {"role": "system", "content": SYSTEM_PROMPT},
+        {"role": "user", "content": ticket_to_text(ticket)},
+    ]
+    tools_called = []
+
+    for round_number in range(1, max_rounds + 1):
+        response = client.chat.completions.create(
+            model=MODEL,
+            messages=messages,
+            tools=TOOLS,
+            tool_choice="auto",
+        )
+        message = response.choices[0].message
+
+        if not message.tool_calls:
+            category, reply = parse_final(message.content)
+            return {
+                "id": ticket["id"],
+                "category": category,
+                "reply": reply,
+                "tools_called": tools_called,
+                "hit_cap": False,
+            }
+
+        messages.append(message)
+        for call in message.tool_calls:
+            args = json.loads(call.function.arguments)
+            result = run_tool(call.function.name, args)
+            log.info("[%s] round %d: %s(%s) -> %s", ticket["id"], round_number, call.function.name, args, result)
+            tools_called.append(call.function.name)
+            messages.append(
+                {
+                    "role": "tool",
+                    "tool_call_id": call.id,
+                    "content": json.dumps(result),
+                }
+            )
+
+    log.warning("[%s] hit the %d-round cap, stopping", ticket["id"], max_rounds)
+    return {
+        "id": ticket["id"],
+        "category": "unresolved",
+        "reply": "",
+        "tools_called": tools_called,
+        "hit_cap": True,
+    }
+
+
+if __name__ == "__main__":
+    ticket_id = sys.argv[1] if len(sys.argv) > 1 else "T001"
+    with open("tickets.json") as f:
+        tickets = {t["id"]: t for t in json.load(f)}
+    result = run_agent(tickets[ticket_id])
+    print(json.dumps(result, indent=2))

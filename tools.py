@@ -29,3 +29,54 @@ def lookup_customer(email: str) -> dict:
     if customer is None:
         return {"found": False, "email": email, "error": "Customer not found"}
     return {"found": True, "email": email.strip().lower(), **customer}
+
+
+from datetime import date
+
+CATEGORY_KEYWORDS = {
+    "billing": ["charge", "charged", "billed", "billing", "payment", "invoice", "refund"],
+    "shipping": ["ship", "shipping", "delivery", "deliver", "package", "tracking", "arrived"],
+    "bug": ["crash", "crashes", "error", "bug", "freeze", "closes", "broken"],
+}
+
+REFUND_WINDOW_DAYS = 14
+
+
+def classify_ticket_category(text: str) -> dict:
+    """Classify a ticket as billing, shipping, bug, or other using keyword counts."""
+    lowered = text.lower()
+    scores = {
+        category: sum(word in lowered for word in words)
+        for category, words in CATEGORY_KEYWORDS.items()
+    }
+    best = max(scores, key=scores.get)
+    if scores[best] == 0:
+        return {"category": "other", "scores": scores}
+    return {"category": best, "scores": scores}
+
+
+def check_refund_eligibility(order_id: str) -> dict:
+    """Check whether an order can be refunded, based on its status."""
+    order = ORDERS.get(order_id.strip().upper())
+    if order is None:
+        return {"found": False, "order_id": order_id, "error": "Order not found"}
+
+    order_id = order_id.strip().upper()
+    status = order["status"]
+
+    if status == "cancelled":
+        return {"found": True, "order_id": order_id, "eligible": True,
+                "reason": "Order was cancelled; any charge will be refunded."}
+    if status == "processing":
+        return {"found": True, "order_id": order_id, "eligible": True,
+                "reason": "Order has not shipped; it can be cancelled for a full refund."}
+    if status in ("shipped", "out_for_delivery"):
+        return {"found": True, "order_id": order_id, "eligible": False,
+                "reason": "Order is in transit; a refund can be requested after delivery."}
+
+    days_since = (date.today() - date.fromisoformat(order["eta"])).days
+    if days_since <= REFUND_WINDOW_DAYS:
+        return {"found": True, "order_id": order_id, "eligible": True,
+                "reason": f"Delivered {days_since} days ago, within the {REFUND_WINDOW_DAYS}-day window."}
+    return {"found": True, "order_id": order_id, "eligible": False,
+            "reason": f"Delivered {days_since} days ago, outside the {REFUND_WINDOW_DAYS}-day window."}
