@@ -1,15 +1,17 @@
 import json
 import os
+import sys
 
 from dotenv import load_dotenv
 from groq import Groq
 
-from tools import lookup_order_status
+from tools import lookup_customer, lookup_order_status
 
 load_dotenv()
 client = Groq(api_key=os.environ["GROQ_API_KEY"])
 
 MODEL = "openai/gpt-oss-120b"
+MAX_ROUNDS = 5
 
 TOOLS = [
     {
@@ -28,31 +30,57 @@ TOOLS = [
                 "required": ["order_id"],
             },
         },
-    }
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "lookup_customer",
+            "description": "Look up a customer by email address and return their name and order IDs.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "email": {
+                        "type": "string",
+                        "description": "The customer's email address.",
+                    }
+                },
+                "required": ["email"],
+            },
+        },
+    },
 ]
 
-import sys
+FUNCTIONS = {
+    "lookup_order_status": lookup_order_status,
+    "lookup_customer": lookup_customer,
+}
 
 question = sys.argv[1] if len(sys.argv) > 1 else "What's the status of order A123?"
 messages = [{"role": "user", "content": question}]
 
-response = client.chat.completions.create(
-    model=MODEL,
-    messages=messages,
-    tools=TOOLS,
-    tool_choice="auto",
-)
+for round_number in range(1, MAX_ROUNDS + 1):
+    response = client.chat.completions.create(
+        model=MODEL,
+        messages=messages,
+        tools=TOOLS,
+        tool_choice="auto",
+    )
+    message = response.choices[0].message
 
-assistant_message = response.choices[0].message
-print("STEP 1, model's tool request:")
-print(assistant_message.tool_calls)
+    if not message.tool_calls:
+        print("\nFINAL ANSWER:")
+        print(message.content)
+        break
 
-if assistant_message.tool_calls:
-    messages.append(assistant_message)
-
-    for call in assistant_message.tool_calls:
+    messages.append(message)
+    for call in message.tool_calls:
         args = json.loads(call.function.arguments)
-        result = lookup_order_status(**args)
+        print(f"ROUND {round_number}: {call.function.name}({args})")
+        function = FUNCTIONS.get(call.function.name)
+        if function is None:
+            result = {"error": f"Unknown tool: {call.function.name}"}
+        else:
+            result = function(**args)
         messages.append(
             {
                 "role": "tool",
@@ -60,9 +88,5 @@ if assistant_message.tool_calls:
                 "content": json.dumps(result),
             }
         )
-
-    final = client.chat.completions.create(model=MODEL, messages=messages, tools=TOOLS)
-    print("\nSTEP 2, final answer:")
-    print(final.choices[0].message.content)
 else:
-    print(assistant_message.content)
+    print("Stopped: too many tool rounds.")

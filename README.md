@@ -26,3 +26,19 @@ Get a free key at https://console.groq.com/keys.
 
 - `tools.py`: `lookup_order_status`, backed by a small fake orders dictionary
 - `main.py`: tool schema, tool-call handling, and the final answer
+
+## Chaining tools
+
+`main.py` runs a loop: the model can call a tool, read the result, and call another before answering. A question like this needs both tools, because the order IDs come from the first one:
+
+```bash
+python main.py "What's the status of all orders for sara@example.com?"
+```
+
+```
+ROUND 1: lookup_customer({'email': 'sara@example.com'})
+ROUND 2: lookup_order_status({'order_id': 'A123'})
+ROUND 3: lookup_order_status({'order_id': 'B200'})
+```
+
+The loop stops when the model answers in text, or after 5 rounds as a safety limit.
