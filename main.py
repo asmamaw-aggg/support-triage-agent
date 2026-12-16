@@ -48,11 +48,29 @@ TOOLS = [
             },
         },
     },
+    {
+        "type": "function",
+        "function": {
+            "name": "escalate_to_human",
+            "description": "Hand the ticket to a human agent when you cannot resolve it confidently with the other tools.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "reason": {
+                        "type": "string",
+                        "description": "One short sentence explaining why a human is needed.",
+                    }
+                },
+                "required": ["reason"],
+            },
+        },
+    },
 ]
 
 FUNCTIONS = {
     "lookup_order_status": lookup_order_status,
     "lookup_customer": lookup_customer,
+    "escalate_to_human": escalate_to_human,
 }
 
 question = sys.argv[1] if len(sys.argv) > 1 else "What's the status of order A123?"

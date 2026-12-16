@@ -1,6 +1,7 @@
 from tools import (
     check_refund_eligibility,
     classify_ticket_category,
+    escalate_to_human,
     lookup_customer,
     lookup_order_status,
 )
@@ -24,6 +25,9 @@ Rules:
 - Never promise a refund unless check_refund_eligibility says eligible is true.
 - Do not call a tool when the ticket does not need it. Bug reports and general questions need no lookup.
 - If a tool returns not found, say so and ask the customer to double-check the ID.
+- Call escalate_to_human when you are not confident in an answer: the customer could mean several orders, the question needs information you do not have, or the tool results conflict. Give a short reason, then still write a polite reply saying a teammate will follow up. Do not escalate tickets you can fully answer.
+- If your reply says a teammate will follow up, you must call escalate_to_human first. Never promise a teammate's follow-up without recording the escalation.
+- If lookup_customer returns more than one order and the ticket does not say which order it is about, never pick one yourself. Call escalate_to_human, and in your reply ask the customer which order they mean.
 
 When you are done, reply in plain text using exactly this format:
 CATEGORY: <billing, shipping, bug, or other>
@@ -99,6 +103,23 @@ TOOLS = [
             },
         },
     },
+    {
+        "type": "function",
+        "function": {
+            "name": "escalate_to_human",
+            "description": "Hand the ticket to a human agent when you cannot resolve it confidently with the other tools.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "reason": {
+                        "type": "string",
+                        "description": "One short sentence explaining why a human is needed.",
+                    }
+                },
+                "required": ["reason"],
+            },
+        },
+    },
 ]
 
 FUNCTIONS = {
@@ -106,4 +127,5 @@ FUNCTIONS = {
     "lookup_order_status": lookup_order_status,
     "check_refund_eligibility": check_refund_eligibility,
     "lookup_customer": lookup_customer,
+    "escalate_to_human": escalate_to_human,
 }

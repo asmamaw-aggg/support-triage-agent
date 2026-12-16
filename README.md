@@ -76,3 +76,17 @@ python test_cap.py          # verify the safety cap
 - Replies invented shipping times, menu steps, and refund promises, so the prompt now forbids invented facts and promised actions.
 - A "charged twice" ticket with no order ID triggered refund checks on unrelated orders, so the prompt now says to ask for the order ID instead.
 - The keyword classifier missed "missing order" tickets, so the prompt now lets the model override its hint.
+### Escalation
+
+The agent has an `escalate_to_human` tool for tickets it cannot resolve confidently, such as a refund request where the customer has several orders and does not say which one.
+
+The prompt asks the model to escalate, but prompts are only probabilistic, so two rules are also enforced in code in `agent.py`:
+
+- If the final reply promises a teammate follow-up and no escalation was recorded, the code escalates and logs a warning.
+- If the ticket has no order ID and the customer has more than one order, the code escalates.
+
+`run_all.py` prints how many tickets were escalated.
+
+### Rate limits
+
+The Groq free tier allows 100 requests per day for this model, and a full run of 12 tickets uses about 30-40. Test single tickets with `python agent.py T005` and save full runs for checkpoints.

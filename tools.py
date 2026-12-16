@@ -80,3 +80,12 @@ def check_refund_eligibility(order_id: str) -> dict:
                 "reason": f"Delivered {days_since} days ago, within the {REFUND_WINDOW_DAYS}-day window."}
     return {"found": True, "order_id": order_id, "eligible": False,
             "reason": f"Delivered {days_since} days ago, outside the {REFUND_WINDOW_DAYS}-day window."}
+    
+    
+ESCALATIONS = []
+
+
+def escalate_to_human(reason: str) -> dict:
+    """Hand the ticket to a human agent and record why."""
+    ESCALATIONS.append(reason)
+    return {"escalated": True, "reason": reason, "queue": "human_support"}

@@ -29,4 +29,6 @@ with open("results.json", "w") as f:
     json.dump(results, f, indent=2)
 
 print("=" * 70)
+escalated = [r["id"] for r in results if "escalate_to_human" in r["tools_called"]]
+print(f"Escalated: {len(escalated)}/{len(results)} tickets {escalated}")
 print(f"Done: {len(results)} tickets, saved to results.json")
