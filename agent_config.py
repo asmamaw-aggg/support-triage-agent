@@ -5,6 +5,7 @@ from tools import (
     lookup_customer,
     lookup_order_status,
 )
+from rag import search_policy_docs
 
 SYSTEM_PROMPT = """You are a support triage agent for an online store.
 
@@ -30,8 +31,13 @@ Rules:
 - If your reply says a teammate will follow up, you must call escalate_to_human first. Never promise a teammate's follow-up without recording the escalation.
 - If lookup_customer returns more than one order and the ticket does not say which order it is about, never pick one yourself. Call escalate_to_human, and in your reply ask the customer which order they mean.
 
+- Before writing any reply that mentions a refund, deadline, delivery time, or policy rule, call search_policy_docs. State only rules that appear in the returned chunks.
+- Always call search_policy_docs for tickets about a refund, a charge, or a late or undelivered order, and cite the chunk IDs you used in SOURCES. If your reply says anything is or is not allowed, or mentions a time limit, it must come from a retrieved chunk.
+- If the returned chunks do not answer the question, say you cannot confirm it, do not guess, and call escalate_to_human.
+
 When you are done, reply in plain text using exactly this format:
 CATEGORY: <billing, shipping, bug, or other>
+SOURCES: <chunk_id of every policy chunk you relied on, separated by commas, or none>
 REPLY: <your reply to the customer>
 """
 
@@ -121,6 +127,27 @@ TOOLS = [
             },
         },
     },
+    {
+        "type": "function",
+        "function": {
+            "name": "search_policy_docs",
+            "description": "Search the company policy documents (refunds, shipping, billing, account, escalation). Use before stating any rule, deadline, or policy.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "query": {
+                        "type": "string",
+                        "description": "A short question about the policy, for example: how long do customers have to request a refund",
+                    },
+                    "top_k": {
+                        "type": "integer",
+                        "description": "How many policy chunks to return. Default 3.",
+                    },
+                },
+                "required": ["query"],
+            },
+        },
+    },
 ]
 
 FUNCTIONS = {
@@ -129,4 +156,5 @@ FUNCTIONS = {
     "check_refund_eligibility": check_refund_eligibility,
     "lookup_customer": lookup_customer,
     "escalate_to_human": escalate_to_human,
+    "search_policy_docs": search_policy_docs,
 }

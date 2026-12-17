@@ -14,9 +14,9 @@ log = logging.getLogger("triage")
 logging.getLogger("httpx").setLevel(logging.WARNING)
 
 client = Groq(api_key=os.environ["GROQ_API_KEY"])
-MODEL = "openai/gpt-oss-120b"
-MAX_ROUNDS = 5
-FOLLOW_UP_PHRASES = ("follow up", "will review", "will investigate", "will complete", "look into")
+MODEL = os.environ.get("GROQ_MODEL", "openai/gpt-oss-120b")
+MAX_ROUNDS = 8
+FOLLOW_UP_PHRASES = ("follow up", "will review", "will investigate", "will complete", "will confirm", "look into")
 
 
 def ticket_to_text(ticket: dict) -> str:
@@ -28,15 +28,20 @@ def ticket_to_text(ticket: dict) -> str:
     )
 
 
-def parse_final(content: str | None) -> tuple[str, str]:
+def parse_final(content: str | None) -> tuple[str, list[str], str]:
     text = (content or "").strip()
     if "REPLY:" not in text:
-        return "unparsed", text
+        return "unparsed", [], text
     head, reply = text.split("REPLY:", 1)
     category = "unparsed"
-    if "CATEGORY:" in head:
-        category = head.split("CATEGORY:", 1)[1].strip().lower()
-    return category, reply.strip()
+    sources = []
+    for line in head.splitlines():
+        if line.startswith("CATEGORY:"):
+            category = line.split(":", 1)[1].strip().lower()
+        elif line.startswith("SOURCES:"):
+            raw = line.split(":", 1)[1]
+            sources = [x.strip() for x in raw.split(",") if x.strip() and x.strip().lower() != "none"]
+    return category, sources, reply.strip()
 
 
 def run_tool(name: str, args: dict) -> dict:
@@ -67,7 +72,7 @@ def run_agent(ticket: dict, max_rounds: int = MAX_ROUNDS) -> dict:
         message = response.choices[0].message
 
         if not message.tool_calls:
-            category, reply = parse_final(message.content)
+            category, sources, reply = parse_final(message.content)
             lowered = reply.lower()
             promised = "teammate" in lowered and any(p in lowered for p in FOLLOW_UP_PHRASES)
             promised = promised or (ticket["order_id"] is None and len(customer_orders) > 1)
@@ -79,6 +84,7 @@ def run_agent(ticket: dict, max_rounds: int = MAX_ROUNDS) -> dict:
                 "id": ticket["id"],
                 "category": category,
                 "reply": reply,
+                "sources": sources,
                 "tools_called": tools_called,
                 "hit_cap": False,
             }

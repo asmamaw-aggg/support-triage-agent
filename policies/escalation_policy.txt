@@ -1,0 +1,5 @@
+Escalation Policy
+
+When to escalate. Escalate to a human agent when the customer has several orders and does not say which one, when a refund needs to be completed, when the customer reports a bug or app crash, when a duplicate charge needs review, or when the question is not covered by company policy.
+
+What not to do. Never promise a refund or any other action that only a human agent can complete. Never state a rule that is not in the policy documents.

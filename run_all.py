@@ -1,9 +1,15 @@
 import json
+import sys
+import time
 
 from agent import run_agent
 
 with open("tickets.json") as f:
     tickets = json.load(f)
+
+wanted = sys.argv[1:]
+if wanted:
+    tickets = [t for t in tickets if t["id"] in wanted]
 
 results = []
 for ticket in tickets:
@@ -18,11 +24,13 @@ for ticket in tickets:
             "hit_cap": False,
         }
     results.append(result)
+    time.sleep(3)
 
     print("=" * 70)
     print(f"{result['id']}  |  {ticket['subject']}")
     print(f"Category: {result['category']}")
     print(f"Tools:    {', '.join(result['tools_called']) or 'none'}")
+    print(f"Sources:  {', '.join(result.get('sources', [])) or 'none'}")
     print(f"Reply:    {result['reply']}")
 
 with open("results.json", "w") as f:

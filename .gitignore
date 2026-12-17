@@ -4,3 +4,4 @@ __pycache__/
 results.json
 results.json
 results.json
+embeddings_cache.json

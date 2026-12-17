@@ -1,0 +1,7 @@
+Account Policy
+
+Changing the email address. A customer changes the account email in Account Settings under Profile. For security, a confirmation link is sent to the current email address first.
+
+Locked accounts. After 5 failed sign-in attempts an account is locked for 30 minutes. The customer can unlock it sooner with the password reset link.
+
+Deleting an account. Account deletion requests are completed by a human agent within 7 days.
