@@ -141,7 +141,7 @@ TOOLS = [
                     },
                     "top_k": {
                         "type": "integer",
-                        "description": "How many policy chunks to return. Default 3.",
+                        "description": "How many policy chunks to return. Default 2, maximum 3.",
                     },
                 },
                 "required": ["query"],

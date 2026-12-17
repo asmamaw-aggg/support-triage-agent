@@ -74,7 +74,7 @@ def cosine(a: list[float], b: list[float]) -> float:
     return dot / (norm_a * norm_b)
 
 
-def search_policy_docs(query: str, top_k: int = 3) -> dict:
+def search_policy_docs(query: str, top_k: int = 2) -> dict:
     """Return the policy chunks most similar to the query."""
     chunks, vectors = get_index()
     query_vector = [float(x) for x in next(iter(get_model().query_embed(query)))]
@@ -91,6 +91,6 @@ def search_policy_docs(query: str, top_k: int = 3) -> dict:
                 "score": round(score, 3),
                 "text": chunk["text"],
             }
-            for score, chunk in scored[: int(top_k)]
+            for score, chunk in scored[: max(1, min(int(top_k), 3))]
         ],
     }

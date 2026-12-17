@@ -106,3 +106,13 @@ Retrieval is just another tool the model chooses to call. The prompt requires a 
 If the retrieved chunks do not answer the question, the agent says it cannot confirm and escalates. Ticket `T013` (a warranty question with no warranty policy in the docs) tests this.
 
 The first run downloads the embedding model (about 70 MB).
+
+### top_k sensitivity
+
+Retrieval only, measured on three queries that each need more than one rule:
+
+- `top_k=1` was enough for the refund and cancelled-order queries, but for a late international order it returned only the late-orders rule and missed the 7 to 10 business day delivery window needed to judge whether the order is late.
+- `top_k=3` always added a third chunk of marginal value, scored within 0.04 of the second, so a score threshold cannot filter it out.
+- The default is `top_k=2`. The tool caps the value at 3, because the model once requested 5 on its own.
+
+This is a small sample on a small knowledge base. Reply quality at different `top_k` values has not been measured.
