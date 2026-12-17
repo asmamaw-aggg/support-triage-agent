@@ -7,6 +7,7 @@ from dotenv import load_dotenv
 from groq import Groq
 
 from agent_config import FUNCTIONS, SYSTEM_PROMPT, TOOLS
+from guardrails import SAFE_REPLY, guardrail_reason
 
 load_dotenv()
 logging.basicConfig(level=logging.INFO, format="%(levelname)s: %(message)s")
@@ -54,7 +55,7 @@ def run_tool(name: str, args: dict) -> dict:
         return {"error": f"Bad arguments for {name}: {exc}"}
 
 
-def run_agent(ticket: dict, max_rounds: int = MAX_ROUNDS) -> dict:
+def _run_agent(ticket: dict, max_rounds: int = MAX_ROUNDS) -> dict:
     messages = [
         {"role": "system", "content": SYSTEM_PROMPT},
         {"role": "user", "content": ticket_to_text(ticket)},
@@ -113,6 +114,23 @@ def run_agent(ticket: dict, max_rounds: int = MAX_ROUNDS) -> dict:
         "tools_called": tools_called,
         "hit_cap": True,
     }
+
+
+def run_agent(ticket: dict, max_rounds: int = MAX_ROUNDS) -> dict:
+    result = _run_agent(ticket, max_rounds)
+    result.setdefault("sources", [])
+    reason = guardrail_reason(ticket, result)
+    result["guardrail"] = reason
+    if reason:
+        log.warning("[%s] guardrail triggered: %s", ticket["id"], reason)
+        if "escalate_to_human" not in result["tools_called"]:
+            run_tool("escalate_to_human", {"reason": f"Guardrail: {reason}"})
+            result["tools_called"].append("escalate_to_human")
+        result["reply"] = SAFE_REPLY
+        result["sources"] = []
+        if result["category"] in ("unparsed", "unresolved"):
+            result["category"] = "other"
+    return result
 
 
 if __name__ == "__main__":

@@ -5,3 +5,5 @@ results.json
 results.json
 results.json
 embeddings_cache.json
+server.log
+eval_results.json
