@@ -90,3 +90,19 @@ The prompt asks the model to escalate, but prompts are only probabilistic, so tw
 ### Rate limits
 
 The Groq free tier allows 100 requests per day for this model, and a full run of 12 tickets uses about 30-40. Test single tickets with `python agent.py T005` and save full runs for checkpoints.
+
+### Policy knowledge base (RAG)
+
+The agent grounds policy claims in documents under `policies/` (refunds, shipping, billing, account, escalation) instead of the model's guesses.
+
+- `rag.py` splits each document into one chunk per paragraph and embeds the chunks locally with `fastembed` (`BAAI/bge-small-en-v1.5`), so embeddings need no API key and use no API quota.
+- Vectors are cached in `embeddings_cache.json`, keyed by a hash of the model name and chunk text. Re-running the agent embeds only new or changed chunks.
+- `search_policy_docs(query, top_k)` ranks chunks by cosine similarity and is exposed to the model as a tool next to the other five.
+
+### How retrieval fits into the loop
+
+Retrieval is just another tool the model chooses to call. The prompt requires a search before any reply about a refund, a charge, or a late order, and the reply must state only rules found in the returned chunks. Every reply carries a `SOURCES` line with the chunk IDs it relied on.
+
+If the retrieved chunks do not answer the question, the agent says it cannot confirm and escalates. Ticket `T013` (a warranty question with no warranty policy in the docs) tests this.
+
+The first run downloads the embedding model (about 70 MB).
