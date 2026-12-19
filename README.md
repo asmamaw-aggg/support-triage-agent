@@ -1,6 +1,18 @@
-# Tool Calling Intro
+# Support Triage Agent
 
-A minimal example of LLM tool calling (function calling) with the Groq API.
+An LLM agent that triages customer support tickets. It classifies each ticket, calls tools to look up orders, customers and refund eligibility, retrieves company policy with cited sources, and escalates to a human when it cannot answer confidently. It ships with a FastAPI endpoint, an evaluation suite and code-level guardrails, and runs on the Groq API.
+
+| Area | Where |
+|------|-------|
+| Tool-calling loop with a round cap | `agent.py`, `agent_config.py` |
+| Policy RAG with cached local embeddings | `rag.py`, `policies/` |
+| HTTP API, validation, rate limiting, logging | `api.py` |
+| Evaluation set and scoring | `eval_tickets.json`, `evaluate.py` |
+| Guardrails | `guardrails.py` |
+
+The sections below walk through how each piece was built.
+
+It started as a minimal example of LLM tool calling (function calling) with the Groq API.
 
 ## What is a tool call?
 
