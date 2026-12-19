@@ -7,3 +7,4 @@ results.json
 embeddings_cache.json
 server.log
 eval_results.json
+triage_requests.log

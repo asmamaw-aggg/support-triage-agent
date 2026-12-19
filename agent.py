@@ -17,7 +17,7 @@ logging.getLogger("httpx").setLevel(logging.WARNING)
 client = Groq(api_key=os.environ["GROQ_API_KEY"])
 MODEL = os.environ.get("GROQ_MODEL", "openai/gpt-oss-120b")
 MAX_ROUNDS = 8
-FOLLOW_UP_PHRASES = ("follow up", "will review", "will investigate", "will complete", "will confirm", "look into")
+FOLLOW_UP_PHRASES = ("follow up", "will review", "will investigate", "will complete", "will confirm", "processed by", "completed by", "look into")
 
 
 def ticket_to_text(ticket: dict) -> str:
@@ -75,7 +75,7 @@ def _run_agent(ticket: dict, max_rounds: int = MAX_ROUNDS) -> dict:
         if not message.tool_calls:
             category, sources, reply = parse_final(message.content)
             lowered = reply.lower()
-            promised = "teammate" in lowered and any(p in lowered for p in FOLLOW_UP_PHRASES)
+            promised = ("teammate" in lowered or "human agent" in lowered) and any(p in lowered for p in FOLLOW_UP_PHRASES)
             promised = promised or (ticket["order_id"] is None and len(customer_orders) > 1)
             if promised and "escalate_to_human" not in tools_called:
                 run_tool("escalate_to_human", {"reason": "Reply promised a teammate follow-up"})
