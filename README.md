@@ -116,3 +116,51 @@ Retrieval only, measured on three queries that each need more than one rule:
 - The default is `top_k=2`. The tool caps the value at 3, because the model once requested 5 on its own.
 
 This is a small sample on a small knowledge base. Reply quality at different `top_k` values has not been measured.
+
+## Setup
+
+```bash
+python3 -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+cp .env.example .env   # add your Groq API key; optionally set GROQ_MODEL
+```
+
+### Running the API
+
+```bash
+uvicorn api:app --port 8000
+curl -X POST localhost:8000/triage -H "Content-Type: application/json" \
+  -d '{"subject": "Refund request", "body": "Can I get a refund for order B201?", "customer_email": "meron@example.com", "order_id": "B201"}'
+```
+
+The response contains `category`, `reply`, `sources` (policy chunks cited), `tools_called`, `hit_cap` and `guardrail`. The endpoint calls the same `run_agent` function as the scripts and the eval.
+
+- An empty or oversized subject or body returns `422`.
+- A model rate limit returns `429`, and any other agent failure returns a generic `502` with no internal details.
+- Each client IP is limited to 10 requests per minute.
+- Every request appends one JSON line (timestamp, ticket ID, category, tools, guardrail, latency, error) to `triage_requests.log`.
+
+### Evaluation
+
+```bash
+python evaluate.py              # run every eval ticket not yet scored
+python evaluate.py E01 E02      # run specific tickets
+python evaluate.py --rescore    # reprint the report with no API calls
+```
+
+`eval_tickets.json` holds 14 tickets with an expected category, an expected policy file to cite (or none), and whether the agent should escalate. A ticket passes only if all three checks pass. Results are saved after every ticket, so a rate limit never loses work.
+
+Results: the first runs failed 4 tickets (a missing citation, a wrong category, a needless escalation, and an account deletion that was promised but never escalated). Each was fixed in the prompt after reading the transcript, and the set now passes 14/14.
+
+### Guardrails
+
+`guardrails.py` wraps the agent in code, not in the prompt. If the agent hit the round cap, returned an answer that could not be parsed, or called no tools on a policy-related ticket, the ticket is escalated and the customer gets a safe, non-committal reply. A second check escalates any reply that promises a human follow-up without recording an escalation. `python test_guardrails.py` and `python test_api.py` test these paths without using the model.
+
+## Known limitations
+
+- The 14/14 score is optimistic: four of the tickets were fixed by changing the prompt after they failed, so the score partly measures tickets the prompt has seen. Each ticket was run once, and model output varies between runs.
+- Orders, customers and policies are fake and in memory. Refund eligibility depends on today's date, so results for some orders change over time.
+- The category classifier and the guardrail's policy detection use simple keyword matching, which can misfire.
+- Retrieval uses a small knowledge base with no score cutoff. Whether a retrieved chunk actually answers the question is left to the model.
+- The rate limiter is in memory and per process, so it resets on restart and does not work across several servers. The API has no authentication.
+- The Groq free tier allows 100 requests per day for this model, and one full eval run uses about 50.
