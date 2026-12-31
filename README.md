@@ -176,3 +176,7 @@ Results: the first runs failed 4 tickets (a missing citation, a wrong category, 
 - Retrieval uses a small knowledge base with no score cutoff. Whether a retrieved chunk actually answers the question is left to the model.
 - The rate limiter is in memory and per process, so it resets on restart and does not work across several servers. The API has no authentication.
 - The Groq free tier allows 100 requests per day for this model, and one full eval run uses about 50.
+
+## License
+
+MIT, see [LICENSE](LICENSE).
